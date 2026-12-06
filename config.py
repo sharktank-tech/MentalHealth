@@ -3,8 +3,8 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# Obter URL do banco de dados (aceita DATABASE_URL ou DATABASE-URL)
-_db_url = os.getenv("DATABASE_URL") or os.getenv("DATABASE-URL")
+# Obter URL do banco de dados
+_db_url = os.getenv("DATABASE_URL")
 if _db_url:
     _db_url = _db_url.replace("?pgbouncer=true", "")
     if _db_url.startswith("postgresql://"):

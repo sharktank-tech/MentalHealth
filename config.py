@@ -9,6 +9,11 @@ if _db_url:
     _db_url = _db_url.replace("?pgbouncer=true", "")
     if _db_url.startswith("postgresql://"):
         _db_url = _db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+elif os.getenv("VERCEL"):
+    raise ValueError(
+        "A variável de ambiente DATABASE_URL não está configurada na Vercel. "
+        "Adicione-a nas configurações do projeto."
+    )
 else:
     _db_url = "sqlite:///mentalhealth.db"
 

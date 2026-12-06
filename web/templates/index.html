@@ -47,6 +47,9 @@
     <button class="nav-btn" onclick="showScreen('stats')" title="Progresso">
       📊<span class="tooltip">Progresso</span>
     </button>
+    <button class="nav-btn" onclick="window.location.href='/auth/logout'" title="Sair" style="margin-top:8px; color:var(--danger);">
+      🚪<span class="tooltip">Sair</span>
+    </button>
   </nav>
 
   <!-- MAIN CONTENT -->
@@ -404,10 +407,44 @@ const state = {
   wpm: {best:0, lastAcc:100, sessions:[]},
   memory: {sessions:[]},
   sessions: 0,
-  streak: parseInt(localStorage.getItem('np_streak')||'0'),
-  lastDate: localStorage.getItem('np_lastDate')||'',
-  habitDays: JSON.parse(localStorage.getItem('np_habit')||'[]'),
+  streak: 0,
+  lastDate: '',
+  habitDays: [],
 };
+
+async function fetchStats() {
+  try {
+    const res = await fetch('/api/stats');
+    if (res.ok) {
+      const data = await res.json();
+      state.mathScore.best = data.math_best || 0;
+      state.wpm.best = data.wpm_best || 0;
+      state.streak = data.streak || 0;
+      state.sessions = data.sessions || 0;
+      state.lastDate = data.last_date || '';
+      state.habitDays = data.habit_days || [];
+      updateStatsUI();
+    }
+  } catch (e) { console.error('Erro ao carregar estatísticas:', e); }
+}
+
+async function saveStats() {
+  try {
+    const payload = {
+      math_best: state.mathScore.best || 0,
+      wpm_best: state.wpm.best || 0,
+      streak: state.streak || 0,
+      sessions: state.sessions || 0,
+      last_date: state.lastDate || '',
+      habit_days: state.habitDays || []
+    };
+    await fetch('/api/stats/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+  } catch (e) { console.error('Erro ao salvar estatísticas:', e); }
+}
 
 const QUOTES = [
   '"O cérebro que não é exercitado enferruja. Treine-o como um músculo."',
@@ -462,6 +499,7 @@ function showResult(emoji, title, sub, stats) {
   document.getElementById('result-overlay').classList.add('show');
   state.sessions++;
   document.getElementById('stat-sessions').textContent = state.sessions;
+  saveStats();
 }
 function closeResult() {
   document.getElementById('result-overlay').classList.remove('show');
@@ -673,7 +711,6 @@ function endMath() {
   document.getElementById('math-q').textContent = '–';
   if (mathCorrect > (state.mathScore.best||0)) {
     state.mathScore.best = mathCorrect;
-    localStorage.setItem('np_mathBest', mathCorrect);
     document.getElementById('stat-math-best').textContent = mathCorrect;
     document.getElementById('stats-math-best').textContent = mathCorrect;
   }
@@ -906,7 +943,6 @@ function finishTyping() {
   const acc = Math.round(typingText.length/total*100);
   if (wpm > (state.wpm.best||0)) {
     state.wpm.best = wpm;
-    localStorage.setItem('np_wpmBest', wpm);
     document.getElementById('stat-wpm-best').textContent = wpm;
     document.getElementById('stats-wpm-best').textContent = wpm+' WPM';
   }
@@ -1099,13 +1135,19 @@ function initStats() {
     `<tr style="border-bottom:1px solid var(--border)"><td style="padding:10px 0;font-size:14px">${a}</td><td style="text-align:right;padding:10px 0;font-family:'Space Mono',monospace;font-size:13px;color:var(--accent)">${t}</td></tr>`
   ).join('');
   // Load saved stats
-  const mb = parseInt(localStorage.getItem('np_mathBest')||'0');
-  const wb = parseInt(localStorage.getItem('np_wpmBest')||'0');
+  updateStatsUI();
+}
+
+function updateStatsUI() {
+  const mb = state.mathScore.best || 0;
+  const wb = state.wpm.best || 0;
   document.getElementById('stat-math-best').textContent = mb;
   document.getElementById('stats-math-best').textContent = mb;
   document.getElementById('stat-wpm-best').textContent = wb;
   document.getElementById('stats-wpm-best').textContent = wb + (wb?' WPM':'');
   document.getElementById('stat-streak').textContent = state.streak;
+  const sessEl = document.getElementById('stat-sessions');
+  if (sessEl) sessEl.textContent = state.sessions;
 }
 
 // ═══════════════════════════════════════════
@@ -1121,6 +1163,7 @@ loadTypingText();
 initSudoku();
 loadCreativity();
 initStats();
+fetchStats();
 </script>
 </body>
 </html>

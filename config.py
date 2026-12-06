@@ -3,11 +3,24 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
+# Obter URL do banco de dados (aceita DATABASE_URL ou DATABASE-URL)
+_db_url = os.getenv("DATABASE_URL") or os.getenv("DATABASE-URL")
+if _db_url:
+    _db_url = _db_url.replace("?pgbouncer=true", "")
+    if _db_url.startswith("postgresql://"):
+        _db_url = _db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
+else:
+    _db_url = "sqlite:///mentalhealth.db"
+
 
 class Config:
     #
     # ==== Flask =====
     SECRET_KEY = os.getenv("FLASK_SECRET_KEY", "dev-secret")
+
+    # ==== Banco de Dados =====
+    SQLALCHEMY_DATABASE_URI = _db_url
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
 
     # ==== Caminho das pastas =====
     FLASHCARDS = os.getenv("FLASK_FLASHCARDS", "True")
